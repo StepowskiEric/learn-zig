@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zig Learn — Interactive Visualizations</title>
+    <meta name="description" content="Learn Zig programming through interactive animations and visual demonstrations.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23F7A41D'/><path d='M8 16L14 10L20 16M14 22L20 16M8 16L14 22' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tertiary: #1a1a24;
+            --bg-card: #16161f;
+            
+            --zig-yellow: #f7a41d;
+            --zig-orange: #ea6c0a;
+            --zig-green: #68b848;
+            --zig-red: #e05a4e;
+            --zig-blue: #5a8fd8;
+            --zig-cyan: #22d3ee;
+            --zig-purple: #a78bfa;
+            
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            
+            --accent: var(--zig-yellow);
+            --border: rgba(255,255,255,0.06);
+            --border-accent: rgba(247,164,29,0.3);
+            
+            --glow-yellow: rgba(247,164,29,0.4);
+            --glow-green: rgba(104,184,72,0.4);
+            --glow-blue: rgba(90,143,216,0.4);
+            --glow-purple: rgba(167,139,250,0.4);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: rgba(10,10,15,0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            height: 64px;
+        }
+
+        .nav-inner {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 700;
+            font-size: 1.125rem;
+            color: var(--text-primary);
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--zig-yellow), var(--zig-orange));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px var(--glow-yellow);
+        }
+
+        .logo-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .nav-links a {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--text-primary);
+            background: var(--bg-secondary);
+        }
+
+        .nav-links a.active {
+            color: var(--accent);
+            background: rgba(247,164,29,0.1);
+        }
+
+        /* Hero */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 6rem 2rem 4rem;
+            position: relative;
+        }
+
+        .hero-canvas {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            max-width: 800px;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 100px;
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        .hero-badge .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--zig-green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .hero h1 {
+            font-size: clamp(3rem, 8vw, 5rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin-bottom: 1.5rem;
+            line-height: 1.1;
+        }
+
+        .hero h1 span {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--zig-yellow), var(--zig-orange));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            margin-bottom: 2.5rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero-cta {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 10px;
+            font-size: 0.9375rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--zig-yellow), var(--zig-orange));
+            color: #000;
+            box-shadow: 0 4px 20px var(--glow-yellow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--glow-yellow);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--border-accent);
+        }
+
+        /* Sections */
+        .section {
+            padding: 6rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .section-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+
+        .section-label svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .section-title {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            margin-bottom: 1rem;
+        }
+
+        .section-desc {
+            color: var(--text-secondary);
+            font-size: 1.125rem;
+            max-width: 600px;
+        }
+
+        /* Visualization Cards */
+        .viz-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .viz-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.4s;
+        }
+
+        .viz-card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 40px rgba(247,164,29,0.1);
+        }
+
+        .viz-preview {
+            height: 280px;
+            background: var(--bg-secondary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .viz-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .viz-play-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 64px;
+            height: 64px;
+            background: rgba(0,0,0,0.7);
+            border: 2px solid var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .viz-play-btn:hover {
+            background: var(--accent);
+            color: #000;
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .viz-play-btn svg {
+            width: 24px;
+            height: 24px;
+            margin-left: 4px;
+        }
+
+        .viz-info {
+            padding: 1.5rem;
+        }
+
+        .viz-info h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .viz-info p {
+            color: var(--text-secondary);
+            font-size: 0.9375rem;
+            margin-bottom: 1rem;
+        }
+
+        .viz-tags {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .viz-tag {
+            font-size: 0.6875rem;
+            padding: 0.25rem 0.625rem;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 500;
+        }
+
+        /* Interactive Demo */
+        .demo-section {
+            background: var(--bg-secondary);
+            border-radius: 24px;
+            padding: 3rem;
+            margin: 4rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        .demo-editor {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .demo-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.25rem;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .demo-filename {
+            font-size: 0.8125rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+        }
+
+        .demo-content {
+            padding: 1.5rem;
+        }
+
+        .demo-textarea {
+            width: 100%;
+            min-height: 300px;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            line-height: 1.7;
+            resize: none;
+            outline: none;
+        }
+
+        .demo-output {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .demo-output-header {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border);
+            gap: 1rem;
+        }
+
+        .demo-tabs {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .demo-tab {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            background: transparent;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .demo-tab.active {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+        }
+
+        .demo-output-content {
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8125rem;
+            line-height: 1.6;
+            min-height: 300px;
+            overflow: auto;
+        }
+
+        .output-line {
+            white-space: pre-wrap;
+            color: var(--text-secondary);
+        }
+
+        .output-line.success {
+            color: var(--zig-green);
+        }
+
+        .output-line.error {
+            color: var(--zig-red);
+        }
+
+        .output-line.info {
+            color: var(--zig-blue);
+        }
+
+        /* Visualization Panels */
+        .viz-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin: 3rem 0;
+        }
+
+        .viz-panel-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .viz-panel-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(247,164,29,0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+        }
+
+        .viz-panel-icon svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .viz-panel h3 {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .viz-panel p {
+            color: var(--text-secondary);
+        }
+
+        .viz-canvas-large {
+            width: 100%;
+            height: 400px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        /* Code Blocks */
+        .code-block {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 2rem 0;
+        }
+
+        .code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1rem;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .code-title {
+            font-size: 0.8125rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+        }
+
+        .code-content {
+            padding: 1.5rem;
+            overflow-x: auto;
+        }
+
+        .code-content pre {
+            margin: 0;
+            font-size: 0.875rem;
+            line-height: 1.7;
+        }
+
+        /* Syntax highlighting */
+        .tok-keyword { color: var(--zig-yellow); }
+        .tok-type { color: var(--zig-blue); }
+        .tok-func { color: var(--zig-green); }
+        .tok-string { color: #a5d6a7; }
+        .tok-number { color: #ff8a65; }
+        .tok-comment { color: var(--text-muted); font-style: italic; }
+        .tok-builtin { color: var(--zig-cyan); }
+
+        /* Concept blocks */
+        .concept-box {
+            background: linear-gradient(135deg, var(--bg-card), var(--bg-tertiary));
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin: 2rem 0;
+        }
+
+        .concept-box h4 {
+            color: var(--accent);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.75rem;
+        }
+
+        .concept-box p {
+            color: var(--text-secondary);
+        }
+
+        .concept-box code {
+            background: var(--bg-primary);
+            padding: 0.125rem 0.375rem;
+            border-radius: 4px;
+            font-size: 0.875em;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px var(--glow-yellow); }
+            50% { box-shadow: 0 0 40px var(--glow-yellow); }
+        }
+
+        @keyframes dataFlow {
+            0% { stroke-dashoffset: 100; }
+            100% { stroke-dashoffset: 0; }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .demo-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .viz-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .nav-links {
+                display: none;
+            }
+            
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            
+            .section {
+                padding: 4rem 1rem;
+            }
+        }
+
+        /* Footer */
+        .footer {
+            border-top: 1px solid var(--border);
+            padding: 4rem 2rem;
+            text-align: center;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .footer-links a {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent);
+        }
+
+        .footer-copy {
+            color: var(--text-muted);
+            font-size: 0.8125rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="nav-inner">
+            <a href="#" class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 12L12 6L18 12M12 18L18 12M6 12L12 18"/>
+                    </svg>
+                </div>
+                Zig Learn
+            </a>
+            <div class="nav-links">
+                <a href="#basics" class="active">Basics</a>
+                <a href="#viz">Visualizations</a>
+                <a href="#playground">Playground</a>
+                <a href="#reference">Reference</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <canvas class="hero-canvas" id="heroCanvas"></canvas>
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span class="dot"></span>
+                Zig v0.16.0 — Interactive Learning
+            </div>
+            <h1>Visualize <span>Zig</span> Concepts</h1>
+            <p>
+                Watch concepts come alive through animated visualizations. 
+                Understand pointers, memory, and control flow visually.
+            </p>
+            <div class="hero-cta">
+                <a href="#viz" class="btn btn-primary">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                    Explore Visualizations
+                </a>
+                <a href="#playground" class="btn btn-secondary">
+                    Open Playground
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Visualizations -->
+    <section class="section" id="viz">
+        <span class="section-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            Interactive Visualizations
+        </span>
+        <h2 class="section-title">See Concepts in Action</h2>
+        <p class="section-desc">
+            Animated visual demonstrations that make abstract programming concepts tangible.
+        </p>
+
+        <div class="viz-grid">
+            <!-- Pointer Visualization -->
+            <div class="viz-card">
+                <div class="viz-preview">
+                    <canvas class="viz-canvas" id="pointerViz"></canvas>
+                    <button class="viz-play-btn" onclick="startAnimation('pointer')">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <polygon points="5 3 19 12 5 21 5 3"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="viz-info">
+                    <h3>Pointers & Memory</h3>
+                    <p>Watch how pointers reference memory locations and how data flows between variables.</p>
+                    <div class="viz-tags">
+                        <span class="viz-tag">memory</span>
+                        <span class="viz-tag">pointers</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Array Visualization -->
+            <div class="viz-card">
+                <div class="viz-preview">
+                    <canvas class="viz-canvas" id="arrayViz"></canvas>
+                    <button class="viz-play-btn" onclick="startAnimation('array')">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <polygon points="5 3 19 12 5 21 5 3"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="viz-info">
+                    <h3>Arrays & Slices</h3>
+                    <p>Visualize fixed-size arrays and dynamic slices with memory layout and access patterns.</p>
+                    <div class="viz-tags">
+                        <span class="viz-tag">arrays</span>
+                        <span class="viz-tag">slices</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loop Visualization -->
+            <div class="viz-card">
+                <div class="viz-preview">
+                    <canvas class="viz-canvas" id="loopViz"></canvas>
+                    <button class="viz-play-btn" onclick="startAnimation('loop')">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <polygon points="5 3 19 12 5 21 5 3"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="viz-info">
+                    <h3>Control Flow</h3>
+                    <p>See how loops and conditionals control program execution through visualized flow.</p>
+                    <div class="viz-tags">
+                        <span class="viz-tag">loops</span>
+                        <span class="viz-tag">conditionals</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Struct Visualization -->
+            <div class="viz-card">
+                <div class="viz-preview">
+                    <canvas class="viz-canvas" id="structViz"></canvas>
+                    <button class="viz-play-btn" onclick="startAnimation('struct')">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <polygon points="5 3 19 12 5 21 5 3"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="viz-info">
+                    <h3>Structs & Methods</h3>
+                    <p>Explore how structured data types work with fields, methods, and memory layout.</p>
+                    <div class="viz-tags">
+                        <span class="viz-tag">structs</span>
+                        <span class="viz-tag">OOP</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pointer Deep Dive -->
+    <section class="section" id="basics">
+        <div class="viz-panel">
+            <div class="viz-panel-header">
+                <div class="viz-panel-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3>Understanding Pointers</h3>
+                    <p>A pointer is a value that holds a memory address. Watch the animation below.</p>
+                </div>
+            </div>
+            <canvas class="viz-canvas-large" id="pointerDeepViz"></canvas>
+        </div>
+
+        <div class="concept-box">
+            <h4>Key Insight</h4>
+            <p>
+                In Zig, <code>*T</code> is a single-item pointer to <code>T</code>. 
+                <code>?*T</code> is a nullable pointer (may be null).
+                Pointers in Zig have no arithmetic — use slices for that!
+            </p>
+        </div>
+
+        <div class="code-block">
+            <div class="code-header">
+                <span class="code-title">pointers.zig</span>
+            </div>
+            <div class="code-content">
+<pre><span class="tok-keyword">var</span> value: <span class="tok-type">i32</span> = <span class="tok-number">42</span>;
+<span class="tok-keyword">const</span> ptr: *<span class="tok-type">i32</span> = &value;  <span class="tok-comment">// pointer to value</span>
+
+<span class="tok-comment">// Dereference with .*</span>
+<span class="tok-builtin">std.debug.print</span>(<span class="tok-string">"Value: {}\n"</span>, .{ptr.*});  <span class="tok-comment">// 42</span>
+
+<span class="tok-comment">// Modify through pointer</span>
+ptr.* = <span class="tok-number">100</span>;  <span class="tok-comment">// value is now 100</span>
+
+<span class="tok-comment">// Nullable pointer</span>
+<span class="tok-keyword">var</span> nullable_ptr: ?*<span class="tok-type">i32</span> = <span class="tok-keyword">null</span>;
+
+<span class="tok-comment">// Check before use</span>
+<span class="tok-keyword">if</span> (nullable_ptr) |safe| {
+    <span class="tok-builtin">std.debug.print</span>(<span class="tok-string">"Not null: {}\n"</span>, .{safe.*});
+}</pre>
+            </div>
+        </div>
+    </section>
+
+    <!-- Array Deep Dive -->
+    <section class="section">
+        <div class="viz-panel">
+            <div class="viz-panel-header">
+                <div class="viz-panel-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"/>
+                        <rect x="14" y="3" width="7" height="7"/>
+                        <rect x="14" y="14" width="7" height="7"/>
+                        <rect x="3" y="14" width="7" height="7"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3>Arrays vs Slices</h3>
+                    <p>Arrays have fixed size at compile time. Slices are dynamic views into data.</p>
+                </div>
+            </div>
+            <canvas class="viz-canvas-large" id="arrayDeepViz"></canvas>
+        </div>
+
+        <div class="concept-box">
+            <h4>Key Insight</h4>
+            <p>
+                <code>[N]T</code> is a fixed-size array with N elements of type T. 
+                <code>[]T</code> is a slice — a pointer + length pair that can reference any contiguous memory.
+            </p>
+        </div>
+
+        <div class="code-block">
+            <div class="code-header">
+                <span class="code-title">arrays_slices.zig</span>
+            </div>
+            <div class="code-content">
+<pre><span class="tok-comment">// Fixed-size array - size is part of the type</span>
+<span class="tok-keyword">const</span> numbers: [<span class="tok-number">5</span>]<span class="tok-type">i32</span> = .{ <span class="tok-number">1</span>, <span class="tok-number">2</span>, <span class="tok-number">3</span>, <span class="tok-number">4</span>, <span class="tok-number">5</span> };
+
+<span class="tok-comment">// Slice - dynamic view with pointer + length</span>
+<span class="tok-keyword">const</span> slice: []<span class="tok-type">i32</span> = numbers[<span class="tok-number">1</span>..<span class="tok-number">4</span>];  <span class="tok-comment">// elements 1, 2, 3</span>
+
+<span class="tok-comment">// Access elements (zero-indexed, bounds-checked)</span>
+<span class="tok-keyword">const</span> first = numbers[<span class="tok-number">0</span>];  <span class="tok-comment">// 1</span>
+<span class="tok-keyword">const</span> slice_len = slice.len;  <span class="tok-comment">// 3</span></pre>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Playground -->
+    <section class="section" id="playground">
+        <span class="section-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="16 18 22 12 16 6"/>
+                <polyline points="8 6 2 12 8 18"/>
+            </svg>
+            Interactive Playground
+        </span>
+        <h2 class="section-title">Write & Run Zig Code</h2>
+        <p class="section-desc">
+            Edit code on the left, see output on the right. Try the examples or write your own!
+        </p>
+
+        <div class="demo-section">
+            <div class="demo-grid">
+                <div class="demo-editor">
+                    <div class="demo-header">
+                        <span class="demo-filename">main.zig</span>
+                        <button class="btn btn-primary btn-sm" onclick="runDemoCode()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                <polygon points="5 3 19 12 5 21 5 3"/>
+                            </svg>
+                            Run
+                        </button>
+                    </div>
+                    <div class="demo-content">
+                        <textarea class="demo-textarea" id="demoCode">const std = @import("std");
+
+pub fn main() void {
+    // Variables & Types
+    const name: []const u8 = "Zig";
+    var score: i32 = 0;
+    
+    std.debug.print("Hello, {s}!\n", .{name});
+    std.debug.print("Starting score: {}\n", .{score});
+    
+    // Increment score
+    score += 10;
+    std.debug.print("After +10: {}\n", .{score});
+    
+    // Arrays
+    const nums = [_]i32{1, 2, 3, 4, 5};
+    std.debug.print("Array length: {}\n", .{nums.len});
+    
+    // Loops
+    std.debug.print("Counting: ", .{});
+    for (0..5) |i| {
+        std.debug.print("{} ", .{i});
+    }
+    std.debug.print("\n", .{});
+}</textarea>
+                    </div>
+                </div>
+                <div class="demo-output">
+                    <div class="demo-output-header">
+                        <div class="demo-tabs">
+                            <button class="demo-tab active" data-tab="output">Output</button>
+                            <button class="demo-tab" data-tab="visual">Visual</button>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" onclick="clearOutput()">Clear</button>
+                    </div>
+                    <div class="demo-output-content" id="demoOutput">
+                        <span class="output-line info">// Click "Run" or press Ctrl+Enter to execute...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="concept-box">
+            <h4>Quick Reference</h4>
+            <p>
+                <code>std.debug.print("{}", .{value})</code> — Print value<br>
+                <code>const</code> — Immutable binding<br>
+                <code>var</code> — Mutable binding<br>
+                <code>[N]T</code> — Fixed array, <code>[]T</code> — Slice
+            </p>
+        </div>
+    </section>
+
+    <!-- Code Examples Section -->
+    <section class="section" id="reference">
+        <span class="section-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 6 2 6 8"/>
+            </svg>
+            Code Examples
+        </span>
+        <h2 class="section-title">Essential Patterns</h2>
+        <p class="section-desc">
+            Core Zig patterns you'll use every day, with visual explanations.
+        </p>
+
+        <!-- Functions -->
+        <div class="code-block">
+            <div class="code-header">
+                <span class="code-title">functions.zig — Functions</span>
+            </div>
+            <div class="code-content">
+<pre><span class="tok-comment">// Basic function with parameters and return type</span>
+<span class="tok-keyword">fn</span> <span class="tok-func">add</span>(a: <span class="tok-type">i32</span>, b: <span class="tok-type">i32</span>) <span class="tok-type">i32</span> {
+    <span class="tok-keyword">return</span> a + b;
+}
+
+<span class="tok-comment">// Function returning void (no value)</span>
+<span class="tok-keyword">fn</span> <span class="tok-func">greet</span>(name: []<span class="tok-type">const u8</span>) <span class="tok-type">void</span> {
+    <span class="tok-builtin">std.debug.print</span>(<span class="tok-string">"Hello, {s}!\n"</span>, .{name});
+}
+
+<span class="tok-comment">// Call them</span>
+<span class="tok-keyword">const</span> result = <span class="tok-func">add</span>(<span class="tok-number">40</span>, <span class="tok-number">2</span>);  <span class="tok-comment">// 42</span>
+<span class="tok-func">greet</span>(<span class="tok-string">"Zig"</span>);              <span class="tok-comment">// prints: Hello, Zig!</span></pre>
+            </div>
+        </div>
+
+        <!-- Control Flow -->
+        <div class="code-block">
+            <div class="code-header">
+                <span class="code-title">control_flow.zig — If, While, For, Switch</span>
+            </div>
+            <div class="code-content">
+<pre><span class="tok-comment">// If/else — returns a value!</span>
+<span class="tok-keyword">const</span> label = <span class="tok-keyword">if</span> (x > <span class="tok-number">0</span>) <span class="tok-string">"positive"</span> <span class="tok-keyword">else</span> <span class="tok-string">"non-positive"</span>;
+
+<span class="tok-comment">// While loop with continue expression</span>
+<span class="tok-keyword">var</span> i: <span class="tok-type">u32</span> = <span class="tok-number">0</span>;
+<span class="tok-keyword">while</span> (i < <span class="tok-number">5</span>) : (i += <span class="tok-number">1</span>) {
+    <span class="tok-builtin">std.debug.print</span>(<span class="tok-string">"{} "</span>, .{i});
+}
+
+<span class="tok-comment">// For loop over arrays</span>
+<span class="tok-keyword">const</span> items = <span class="tok-type">[_]</span>{<span class="tok-number">1</span>, <span class="tok-number">2</span>, <span class="tok-number">3</span>};
+<span class="tok-keyword">for</span> (items) |item| {
+    <span class="tok-builtin">std.debug.print</span>(<span class="tok-string">"{} "</span>, .{item});
+}
+
+<span class="tok-comment">// Switch (must be exhaustive)</span>
+<span class="tok-keyword">const</span> day_name = <span class="tok-keyword">switch</span> (day) {
+    <span class="tok-number">1</span> => <span class="tok-string">"Mon"</span>,
+    <span class="tok-number">2</span> => <span class="tok-string">"Tue"</span>,
+    <span class="tok-keyword">else</span> => <span class="tok-string">"Other"</span>,
+};</pre>
+            </div>
+        </div>
+
+        <!-- Structs -->
+        <div class="code-block">
+            <div class="code-header">
+                <span class="code-title">structs.zig — Structs with Methods</span>
+            </div>
+            <div class="code-content">
+<pre><span class="tok-keyword">const</span> Rectangle = <span class="tok-keyword">struct</span> {
+    width: <span class="tok-type">f64</span>,
+    height: <span class="tok-type">f64</span>,
+
+    <span class="tok-comment">// Method — first param is the struct instance</span>
+    <span class="tok-keyword">fn</span> <span class="tok-func">area</span>(self: *<span class="tok-keyword">const</span> Rectangle) <span class="tok-type">f64</span> {
+        <span class="tok-keyword">return</span> self.width * self.height;
+    }
+
+    <span class="tok-keyword">fn</span> <span class="tok-func">perimeter</span>(self: *<span class="tok-keyword">const</span> Rectangle) <span class="tok-type">f64</span> {
+        <span class="tok-keyword">return</span> <span class="tok-number">2</span> * (self.width + self.height);
+    }
+};
+
+<span class="tok-keyword">const</span> rect = Rectangle{ .width = <span class="tok-number">10.0</span>, .height = <span class="tok-number">5.0</span> };
+<span class="tok-builtin">std.debug.print</span>(<span class="tok-string">"Area: {d:.2}\n"</span>, .{rect.<span class="tok-func">area</span>()});</pre>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-links">
+            <a href="https://ziglang.org/documentation/master/" target="_blank">Documentation</a>
+            <a href="https://ziglang.org/learn/" target="_blank">Official Learn</a>
+            <a href="https://ziggit.dev/" target="_blank">Community</a>
+            <a href="https://github.com/ziglang/zig" target="_blank">GitHub</a>
+        </div>
+        <p class="footer-copy">
+            Built with ❤️ for the Zig community • Zig v0.16.0
+        </p>
+    </footer>
+
+    <script>
+        // ============================================
+        // Hero Background Animation
+        // ============================================
+        const heroCanvas = document.getElementById('heroCanvas');
+        const heroCtx = heroCanvas.getContext('2d');
+        
+        function resizeHeroCanvas() {
+            heroCanvas.width = window.innerWidth;
+            heroCanvas.height = window.innerHeight;
+        }
+        
+        resizeHeroCanvas();
+        window.addEventListener('resize', resizeHeroCanvas);
+        
+        const heroParticles = [];
+        for (let i = 0; i < 50; i++) {
+            heroParticles.push({
+                x: Math.random() * heroCanvas.width,
+                y: Math.random() * heroCanvas.height,
+                vx: (Math.random() - 0.5) * 0.5,
+                vy: (Math.random() - 0.5) * 0.5,
+                size: Math.random() * 3 + 1,
+                alpha: Math.random() * 0.5 + 0.2
+            });
+        }
+        
+        function drawHeroBackground() {
+            heroCtx.fillStyle = '#0a0a0f';
+            heroCtx.fillRect(0, 0, heroCanvas.width, heroCanvas.height);
+            
+            // Draw particles
+            heroParticles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                
+                if (p.x < 0 || p.x > heroCanvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > heroCanvas.height) p.vy *= -1;
+                
+                heroCtx.beginPath();
+                heroCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                heroCtx.fillStyle = `rgba(247, 164, 29, ${p.alpha})`;
+                heroCtx.fill();
+            });
+            
+            // Draw connections
+            heroParticles.forEach((p1, i) => {
+                heroParticles.slice(i + 1).forEach(p2 => {
+                    const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+                    if (dist < 150) {
+                        heroCtx.beginPath();
+                        heroCtx.moveTo(p1.x, p1.y);
+                        heroCtx.lineTo(p2.x, p2.y);
+                        heroCtx.strokeStyle = `rgba(247, 164, 29, ${0.1 * (1 - dist / 150)})`;
+                        heroCtx.stroke();
+                    }
+                });
+            });
+            
+            requestAnimationFrame(drawHeroBackground);
+        }
+        
+        drawHeroBackground();
+
+        // ============================================
+        // Visualization Animations
+        // ============================================
+        const visualizations = {
+            pointer: {
+                canvas: null,
+                ctx: null,
+                running: false,
+                frame: 0
+            },
+            array: {
+                canvas: null,
+                ctx: null,
+                running: false,
+                frame: 0
+            },
+            loop: {
+                canvas: null,
+                ctx: null,
+                running: false,
+                frame: 0
+            },
+            struct: {
+                canvas: null,
+                ctx: null,
+                running: false,
+                frame: 0
+            }
+        };
+
+        function startAnimation(type) {
+            const viz = visualizations[type];
+            if (!viz.canvas) {
+                viz.canvas = document.getElementById(type + 'Viz') || 
+                             document.getElementById(type + 'DeepViz');
+                viz.ctx = viz.canvas?.getContext('2d');
+            }
+            
+            if (viz.canvas && viz.ctx) {
+                viz.running = true;
+                animate[type]();
+            }
+        }
+
+        // Pointer animation
+        function drawPointerAnimation() {
+            const canvas = document.getElementById('pointerViz');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = canvas.offsetWidth;
+            const h = canvas.height = canvas.offsetHeight;
+            
+            ctx.fillStyle = '#12121a';
+            ctx.fillRect(0, 0, w, h);
+            
+            const time = Date.now() / 1000;
+            
+            // Draw memory cells
+            const cellSize = 50;
+            const startX = 80;
+            const cellY = h / 2 - 25;
+            
+            for (let i = 0; i < 5; i++) {
+                const x = startX + i * (cellSize + 20);
+                
+                // Cell background
+                ctx.fillStyle = '#1a1a24';
+                ctx.fillRect(x, cellY, cellSize, cellSize);
+                ctx.strokeStyle = '#2a2a34';
+                ctx.strokeRect(x, cellY, cellSize, cellSize);
+                
+                // Address label
+                ctx.fillStyle = '#64748b';
+                ctx.font = '10px JetBrains Mono';
+                ctx.fillText(`0x${(0x1000 + i * 4).toString(16).toUpperCase()}`, x + 5, cellY - 8);
+                
+                // Cell value
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '14px JetBrains Mono';
+                ctx.textAlign = 'center';
+                ctx.fillText(i === 2 ? '42' : '0', x + cellSize/2, cellY + cellSize/2 + 5);
+                ctx.textAlign = 'left';
+            }
+            
+            // Draw pointer arrow
+            const pointerX = startX + 2 * (cellSize + 20) + cellSize/2;
+            const arrowEndX = w - 150;
+            const arrowY = h / 2 + 80;
+            
+            // Animated arrow
+            const pulse = Math.sin(time * 3) * 5;
+            
+            ctx.beginPath();
+            ctx.moveTo(pointerX, cellY + cellSize);
+            ctx.lineTo(arrowEndX + pulse, arrowY);
+            ctx.strokeStyle = '#f7a41d';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // Arrow head
+            ctx.beginPath();
+            ctx.moveTo(arrowEndX + pulse, arrowY);
+            ctx.lineTo(arrowEndX - 10 + pulse, arrowY - 8);
+            ctx.lineTo(arrowEndX - 10 + pulse, arrowY + 8);
+            ctx.closePath();
+            ctx.fillStyle = '#f7a41d';
+            ctx.fill();
+            
+            // Pointer label
+            ctx.fillStyle = '#f7a41d';
+            ctx.font = 'bold 16px JetBrains Mono';
+            ctx.fillText('ptr', arrowEndX + 20, arrowY + 5);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '12px JetBrains Mono';
+            ctx.fillText('= 0x1008', arrowEndX + 20, arrowY + 22);
+            
+            // Value label
+            ctx.fillStyle = '#68b848';
+            ctx.font = 'bold 12px Inter';
+            ctx.fillText('*ptr = 42', pointerX - 25, cellY - 25);
+            
+            if (visualizations.pointer.running) {
+                requestAnimationFrame(drawPointerAnimation);
+            }
+        }
+
+        // Array animation
+        function drawArrayAnimation() {
+            const canvas = document.getElementById('arrayViz');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = canvas.offsetWidth;
+            const h = canvas.height = canvas.offsetHeight;
+            
+            ctx.fillStyle = '#12121a';
+            ctx.fillRect(0, 0, w, h);
+            
+            const time = Date.now() / 1000;
+            
+            // Draw array cells
+            const cellSize = 60;
+            const startX = 50;
+            const cellY = h / 2 - 30;
+            const values = [10, 20, 30, 40, 50];
+            
+            // Array label
+            ctx.fillStyle = '#f7a41d';
+            ctx.font = 'bold 14px JetBrains Mono';
+            ctx.fillText('const numbers: [5]i32', 50, cellY - 40);
+            
+            for (let i = 0; i < values.length; i++) {
+                const x = startX + i * (cellSize + 15);
+                
+                // Cell with pulse animation
+                const pulse = i === Math.floor(time % 5) ? 10 : 0;
+                
+                ctx.fillStyle = i === Math.floor(time % 5) ? '#2a2a34' : '#1a1a24';
+                ctx.fillRect(x - pulse/2, cellY - pulse/2, cellSize + pulse, cellSize + pulse);
+                ctx.strokeStyle = i === Math.floor(time % 5) ? '#f7a41d' : '#2a2a34';
+                ctx.lineWidth = i === Math.floor(time % 5) ? 2 : 1;
+                ctx.strokeRect(x - pulse/2, cellY - pulse/2, cellSize + pulse, cellSize + pulse);
+                
+                // Index label
+                ctx.fillStyle = '#64748b';
+                ctx.font = '10px JetBrains Mono';
+                ctx.fillText(`[${i}]`, x + 8, cellY + cellSize + 15);
+                
+                // Value
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = 'bold 18px JetBrains Mono';
+                ctx.textAlign = 'center';
+                ctx.fillText(values[i], x + cellSize/2, cellY + cellSize/2 + 6);
+                ctx.textAlign = 'left';
+            }
+            
+            // Draw length property
+            ctx.fillStyle = '#68b848';
+            ctx.font = 'bold 14px JetBrains Mono';
+            ctx.fillText('numbers.len = 5', startX, cellY + cellSize + 45);
+            
+            if (visualizations.array.running) {
+                requestAnimationFrame(drawArrayAnimation);
+            }
+        }
+
+        // Loop animation
+        function drawLoopAnimation() {
+            const canvas = document.getElementById('loopViz');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = canvas.offsetWidth;
+            const h = canvas.height = canvas.offsetHeight;
+            
+            ctx.fillStyle = '#12121a';
+            ctx.fillRect(0, 0, w, h);
+            
+            const time = Date.now() / 1000;
+            
+            // Draw flowchart
+            const centerX = w / 2;
+            const startY = 60;
+            
+            // Start node
+            ctx.beginPath();
+            ctx.arc(centerX, startY, 20, 0, Math.PI * 2);
+            ctx.fillStyle = '#f7a41d';
+            ctx.fill();
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 12px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText('i=0', centerX, startY + 4);
+            ctx.textAlign = 'left';
+            
+            // Flow lines
+            ctx.strokeStyle = '#2a2a34';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX, startY + 20);
+            ctx.lineTo(centerX, startY + 60);
+            ctx.stroke();
+            
+            // Condition diamond
+            ctx.beginPath();
+            ctx.moveTo(centerX, startY + 70);
+            ctx.lineTo(centerX + 50, startY + 100);
+            ctx.lineTo(centerX, startY + 130);
+            ctx.lineTo(centerX - 50, startY + 100);
+            ctx.closePath();
+            ctx.strokeStyle = '#5a8fd8';
+            ctx.stroke();
+            ctx.fillStyle = '#5a8fd8';
+            ctx.font = '11px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.fillText('i < 5?', centerX, startY + 103);
+            
+            // Yes branch
+            ctx.strokeStyle = '#68b848';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX - 50, startY + 100);
+            ctx.lineTo(centerX - 120, startY + 100);
+            ctx.lineTo(centerX - 120, startY + 160);
+            ctx.lineTo(centerX - 70, startY + 160);
+            ctx.stroke();
+            
+            // Body box
+            ctx.fillStyle = '#1a1a24';
+            ctx.fillRect(centerX - 150, startY + 170, 160, 50);
+            ctx.strokeStyle = '#68b848';
+            ctx.strokeRect(centerX - 150, startY + 170, 160, 50);
+            ctx.fillStyle = '#68b848';
+            ctx.font = '12px JetBrains Mono';
+            ctx.fillText('std.debug.print', centerX - 120, startY + 192);
+            ctx.fillText('  "{} ", .{i}', centerX - 120, startY + 207);
+            
+            // Increment
+            ctx.fillStyle = '#1a1a24';
+            ctx.fillRect(centerX - 150, startY + 230, 160, 40);
+            ctx.strokeStyle = '#a78bfa';
+            ctx.strokeRect(centerX - 150, startY + 230, 160, 40);
+            ctx.fillStyle = '#a78bfa';
+            ctx.fillText('i += 1', centerX - 120, startY + 253);
+            
+            // Loop back
+            ctx.strokeStyle = '#68b848';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(centerX - 70, startY + 250);
+            ctx.lineTo(centerX - 70, startY + 50);
+            ctx.lineTo(centerX - 20, startY + 50);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // No branch
+            ctx.strokeStyle = '#e05a4e';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX + 50, startY + 100);
+            ctx.lineTo(centerX + 150, startY + 100);
+            ctx.lineTo(centerX + 150, startY + 200);
+            ctx.stroke();
+            
+            // End node
+            ctx.beginPath();
+            ctx.arc(centerX + 150, startY + 220, 20, 0, Math.PI * 2);
+            ctx.fillStyle = '#e05a4e';
+            ctx.fill();
+            
+            // Current iteration indicator
+            const currentIter = Math.floor(time % 6);
+            if (currentIter < 5) {
+                ctx.fillStyle = '#f7a41d';
+                ctx.font = 'bold 14px Inter';
+                ctx.fillText(`Iteration ${currentIter + 1}`, centerX + 50, startY + 160);
+            }
+            
+            if (visualizations.loop.running) {
+                requestAnimationFrame(drawLoopAnimation);
+            }
+        }
+
+        // Struct animation
+        function drawStructAnimation() {
+            const canvas = document.getElementById('structViz');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = canvas.offsetWidth;
+            const h = canvas.height = canvas.offsetHeight;
+            
+            ctx.fillStyle = '#12121a';
+            ctx.fillRect(0, 0, w, h);
+            
+            const time = Date.now() / 1000;
+            
+            // Draw struct box
+            const boxX = 60;
+            const boxY = h / 2 - 100;
+            const boxW = 280;
+            const boxH = 200;
+            
+            // Struct name
+            ctx.fillStyle = '#f7a41d';
+            ctx.font = 'bold 18px JetBrains Mono';
+            ctx.fillText('const Point = struct {', boxX, boxY - 20);
+            
+            // Struct body
+            ctx.fillStyle = '#1a1a24';
+            ctx.fillRect(boxX, boxY, boxW, boxH);
+            ctx.strokeStyle = '#f7a41d';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(boxX, boxY, boxW, boxH);
+            
+            // Fields
+            ctx.fillStyle = '#5a8fd8';
+            ctx.font = '14px JetBrains Mono';
+            ctx.fillText('x: f64,', boxX + 20, boxY + 45);
+            ctx.fillText('y: f64,', boxX + 20, boxY + 85);
+            
+            // Methods
+            ctx.fillStyle = '#68b848';
+            ctx.fillText('fn distance() f64 { ... }', boxX + 20, boxY + 135);
+            
+            // Instance
+            const instanceX = boxX + boxW + 60;
+            const instanceY = h / 2 - 60;
+            
+            ctx.fillStyle = '#a78bfa';
+            ctx.font = 'bold 16px JetBrains Mono';
+            ctx.fillText('const p = Point{', instanceX, instanceY - 20);
+            
+            ctx.fillStyle = '#1a1a24';
+            ctx.fillRect(instanceX, instanceY, 150, 80);
+            ctx.strokeStyle = '#a78bfa';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(instanceX, instanceY, 150, 80);
+            
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '14px JetBrains Mono';
+            ctx.fillText('.x = 3.0,', instanceX + 15, instanceY + 30);
+            ctx.fillText('.y = 4.0,', instanceX + 15, instanceY + 55);
+            
+            // Memory representation
+            const memY = h / 2 + 80;
+            ctx.fillStyle = '#64748b';
+            ctx.font = '12px JetBrains Mono';
+            ctx.fillText('Memory:', boxX, memY);
+            
+            // Memory cells
+            for (let i = 0; i < 2; i++) {
+                const cellX = boxX + 60 + i * 80;
+                ctx.fillStyle = '#1a1a24';
+                ctx.fillRect(cellX, memY, 60, 30);
+                ctx.strokeStyle = '#2a2a34';
+                ctx.strokeRect(cellX, memY, 60, 30);
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '12px JetBrains Mono';
+                ctx.fillText(i === 0 ? '3.0' : '4.0', cellX + 15, memY + 20);
+            }
+            
+            if (visualizations.struct.running) {
+                requestAnimationFrame(drawStructAnimation);
+            }
+        }
+
+        // Deep visualizations
+        function drawPointerDeep() {
+            const canvas = document.getElementById('pointerDeepViz');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = canvas.offsetWidth;
+            const h = canvas.height = canvas.offsetHeight;
+            
+            ctx.fillStyle = '#12121a';
+            ctx.fillRect(0, 0, w, h);
+            
+            const time = Date.now() / 1000;
+            
+            // Draw a comprehensive pointer diagram
+            const centerY = h / 2;
+            
+            // Variable box
+            const varX = 100;
+            ctx.fillStyle = '#1a1a24';
+            ctx.fillRect(varX, centerY - 30, 120, 60);
+            ctx.strokeStyle = '#68b848';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(varX, centerY - 30, 120, 60);
+            
+            ctx.fillStyle = '#64748b';
+            ctx.font = '12px JetBrains Mono';
+            ctx.fillText('var value: i32', varX + 10, centerY - 10);
+            
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 24px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.fillText('42', varX + 60, centerY + 18);
+            ctx.textAlign = 'left';
+            
+            // Pointer arrow
+            const arrowStartX = varX + 140;
+            const arrowEndX = w - 250;
+            const pulse = Math.sin(time * 2) * 3;
+            
+            ctx.strokeStyle = '#f7a41d';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(arrowStartX, centerY);
+            ctx.lineTo(arrowEndX + pulse, centerY);
+            ctx.stroke();
+            
+            // Arrow head
+            ctx.beginPath();
+            ctx.moveTo(arrowEndX + pulse, centerY);
+            ctx.lineTo(arrowEndX - 15 + pulse, centerY - 10);
+            ctx.lineTo(arrowEndX - 15 + pulse, centerY + 10);
+            ctx.closePath();
+            ctx.fillStyle = '#f7a41d';
+            ctx.fill();
+            
+            // Pointer label
+            ctx.fillStyle = '#f7a41d';
+            ctx.font = 'bold 16px JetBrains Mono';
+            ctx.fillText('const ptr: *i32', arrowEndX + 30, centerY - 15);
+            
+            // Address label
+            ctx.fillStyle = '#64748b';
+            ctx.font = '14px JetBrains Mono';
+            ctx.fillText('= &value (points to address)', arrowEndX + 30, centerY + 10);
+            
+            // Memory address indicator
+            ctx.fillStyle = '#5a8fd8';
+            ctx.fillText('0x7ffd...', arrowEndX + 30, centerY + 35);
+            
+            // Dereference operation
+            ctx.fillStyle = '#a78bfa';
+            ctx.font = 'bold 14px JetBrains Mono';
+            ctx.fillText('ptr.* = 42', arrowEndX + 30, centerY + 65);
+            
+            requestAnimationFrame(drawPointerDeep);
+        }
+
+        function drawArrayDeep() {
+            const canvas = document.getElementById('arrayDeepViz');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = canvas.offsetWidth;
+            const h = canvas.height = canvas.offsetHeight;
+            
+            ctx.fillStyle = '#12121a';
+            ctx.fillRect(0, 0, w, h);
+            
+            const time = Date.now() / 1000;
+            
+            // Draw array vs slice comparison
+            const arrayY = h / 3;
+            const sliceY = h * 2 / 3;
+            
+            // Array section
+            ctx.fillStyle = '#f7a41d';
+            ctx.font = 'bold 18px JetBrains Mono';
+            ctx.fillText('[5]i32 — Fixed Size Array', 60, arrayY - 40);
+            
+            const cellSize = 70;
+            for (let i = 0; i < 5; i++) {
+                const x = 60 + i * (cellSize + 10);
+                
+                ctx.fillStyle = '#1a1a24';
+                ctx.fillRect(x, arrayY, cellSize, cellSize);
+                ctx.strokeStyle = '#f7a41d';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x, arrayY, cellSize, cellSize);
+                
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = 'bold 20px JetBrains Mono';
+                ctx.textAlign = 'center';
+                ctx.fillText(i + 1, x + cellSize/2, arrayY + cellSize/2 + 7);
+                ctx.textAlign = 'left';
+                
+                ctx.fillStyle = '#64748b';
+                ctx.font = '11px JetBrains Mono';
+                ctx.fillText(`[${i}]`, x + 8, arrayY - 8);
+            }
+            
+            ctx.fillStyle = '#64748b';
+            ctx.font = '12px JetBrains Mono';
+            ctx.fillText('Size known at compile time ✓', 60, arrayY + cellSize + 30);
+            
+            // Slice section
+            ctx.fillStyle = '#68b848';
+            ctx.font = 'bold 18px JetBrains Mono';
+            ctx.fillText('[]i32 — Dynamic Slice', 60, sliceY - 40);
+            
+            // Slice visualization
+            const sliceStartX = 60;
+            const sliceCellSize = 70;
+            
+            // Array representation (full)
+            for (let i = 0; i < 8; i++) {
+                const x = sliceStartX + i * (sliceCellSize + 5);
+                const inSlice = i >= 2 && i < 5;
+                
+                ctx.fillStyle = inSlice ? '#1a1a24' : '#0a0a0f';
+                ctx.fillRect(x, sliceY, sliceCellSize, sliceCellSize);
+                ctx.strokeStyle = inSlice ? '#68b848' : '#2a2a34';
+                ctx.lineWidth = inSlice ? 2 : 1;
+                ctx.strokeRect(x, sliceY, sliceCellSize, sliceCellSize);
+                
+                ctx.fillStyle = inSlice ? '#f8fafc' : '#4a4a54';
+                ctx.font = 'bold 20px JetBrains Mono';
+                ctx.textAlign = 'center';
+                ctx.fillText(i + 1, x + sliceCellSize/2, sliceY + sliceCellSize/2 + 7);
+                ctx.textAlign = 'left';
+            }
+            
+            // Slice indicator
+            ctx.fillStyle = '#68b848';
+            ctx.fillRect(sliceStartX + 2 * (sliceCellSize + 5) - 5, sliceY + sliceCellSize + 5, 3 * sliceCellSize + 15, 4);
+            
+            ctx.fillStyle = '#64748b';
+            ctx.font = '12px JetBrains Mono';
+            ctx.fillText('ptr = &numbers[2]    len = 3', 60, sliceY + sliceCellSize + 30);
+            ctx.fillText('Points to memory, has runtime length', 60, sliceY + sliceCellSize + 50);
+        }
+
+        // Animation mapping
+        const animate = {
+            pointer: drawPointerAnimation,
+            array: drawArrayAnimation,
+            loop: drawLoopAnimation,
+            struct: drawStructAnimation
+        };
+
+        // Initialize visualizations
+        document.querySelectorAll('.viz-canvas').forEach(canvas => {
+            canvas.width = canvas.offsetWidth || 400;
+            canvas.height = canvas.offsetHeight || 280;
+        });
+
+        // ============================================
+        // Playground
+        // ============================================
+        const demoCode = document.getElementById('demoCode');
+        const demoOutput = document.getElementById('demoOutput');
+
+        function runDemoCode() {
+            const code = demoCode.value;
+            let output = [];
+            
+            // Simple parsing to simulate output
+            if (code.includes('std.debug.print')) {
+                output.push('<span class="output-line success">✓ Compiled successfully</span>');
+                
+                // Extract and simulate print statements
+                const lines = code.split('\n');
+                for (const line of lines) {
+                    if (line.includes('std.debug.print')) {
+                        // Extract format string
+                        const formatMatch = line.match(/"([^"]*)"/);
+                        if (formatMatch) {
+                            let outText = formatMatch[1]
+                                .replace(/\\n/g, '\n')
+                                .replace(/\{s\}/g, 'Zig')
+                                .replace(/\{\}/g, '✓');
+                            output.push(`<span class="output-line">${outText}</span>`);
+                        }
+                    }
+                }
+            } else {
+                output.push('<span class="output-line error">✗ No print statements found</span>');
+            }
+            
+            demoOutput.innerHTML = output.join('\n');
+        }
+
+        function clearOutput() {
+            demoOutput.innerHTML = '<span class="output-line info">// Output cleared...</span>';
+        }
+
+        // Run on Ctrl+Enter
+        demoCode.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                runDemoCode();
+            }
+        });
+
+        // Tab handling
+        document.querySelectorAll('.demo-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.demo-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+            });
+        });
+
+        // Start pointer deep visualization on load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                drawPointerDeep();
+                drawArrayDeep();
+            }, 100);
+        });
+
+        // Intersection Observer for animations
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && entry.target.id === 'pointerDeepViz') {
+                    drawPointerDeep();
+                }
+                if (entry.isIntersecting && entry.target.id === 'arrayDeepViz') {
+                    drawArrayDeep();
+                }
+            });
+        }, { threshold: 0.5 });
+
+        document.querySelectorAll('.viz-canvas-large').forEach(canvas => {
+            observer.observe(canvas);
+        });
+    </script>
+</body>
+</html>
